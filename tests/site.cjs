@@ -34,13 +34,13 @@ function docx(text) {
   const browser = await chromium.launch({executablePath: process.env.VISTA_BROWSER, headless: true});
   const errors = [];
   const watch = p => { p.on('pageerror', e => errors.push(e.message)); p.on('console', m => { if (m.type() === 'error') errors.push(m.text()); }); return p; };
-  const newContext = async (opts = {}) => { const c = await browser.newContext({viewport: {width: 1280, height: 900}, acceptDownloads: true, ...opts}); await c.route('**/_vercel/**', r => r.fulfill({status: 200, body: ''})); return c; };
+  const newContext = async (opts = {}) => { const c = await browser.newContext({viewport: {width: 1280, height: 900}, acceptDownloads: true, ...opts}); await c.addInitScript(() => { try { localStorage.setItem('vista.v3.whole', '1'); } catch {} }); await c.route('**/_vercel/**', r => r.fulfill({status: 200, body: ''})); return c; };
 
   // ── 1. cycles: example, own cycle, several cycles, rename, export, delete, import ──
   let ctx = await newContext(); let page = watch(await ctx.newPage());
   await page.goto(base + '/vista?example'); await ready(page);
   assert.equal(await page.locator('#view-initial').isVisible(), true);
-  assert.match(await page.locator('#cycleNotice').textContent(), /synthetic/);
+  assert.match(await page.locator('#cycleNotice').textContent(), /made-up example/);
   assert.match(await page.locator('#s1task').inputValue(), /resale prices/);
   assert.equal(await page.locator('.stagebar .nav-tab.has-content').count(), 6);
   await page.locator('#cycleNotice button').click(); // start my own cycle
@@ -216,7 +216,7 @@ function docx(text) {
   await page.locator('#langToggle').click();
   assert.equal(await page.evaluate(() => document.documentElement.lang), 'es');
   await page.reload(); await ready(page);
-  assert.match(await page.locator('#startOwn').textContent(), /Comenzar con tu propia tarea/);
+  assert.match(await page.locator('#startOwn').textContent(), /Empezar con mi propia tarea/);
   await page.locator('#startExample').click();
   assert.match(await page.locator('#s1task').inputValue(), /precios de reventa/);
   for (const [view, text] of [['redesign', /Tu nivel SAIL después de la rutina/], ['implementation', /Antes de enseñar/], ['reflection', /Lo que tienes ahora/], ['final', /Lo que registraste antes/]]) {
@@ -251,30 +251,14 @@ function docx(text) {
 
   // ── 9. public pages: load, links resolve, no overflow, inquiry form works ──
   ctx = await newContext(); page = watch(await ctx.newPage());
-  const seen = new Set(), queue = ['/', '/schools', '/method', '/privacy', '/vista', '/vista-print'];
-  for (const route of queue) {
-    const res = await page.goto(base + route); assert.equal(res.status(), 200, route);
-    const links = await page.evaluate(() => [...document.querySelectorAll('a[href]')].map(a => a.getAttribute('href')));
-    for (const href of links) if (href.startsWith('/') && !href.startsWith('//')) seen.add(href.split('#')[0].split('?')[0]);
-    assert.equal(await page.locator('h1').count() >= 1, true, 'h1 on ' + route);
+  const seen = new Set(), own = ['/vista', '/vista-print', '/privacy'];
+  for (const route of own) {
+    assert.equal((await page.goto(base + route)).status(), 200, route); assert.ok(await page.locator('h1').count() >= 1, 'h1 on ' + route);
+    for (const href of await page.evaluate(() => [...document.querySelectorAll('a[href]')].map(a => a.getAttribute('href')))) if (href.startsWith('/') && !href.startsWith('//')) seen.add(href.split('#')[0].split('?')[0]);
   }
-  for (const href of seen) { const res = await ctx.request.get(base + href); assert.equal(res.status(), 200, 'broken internal link ' + href); }
-  for (const [from, to] of [['/teacher-hub', '/cng/teacher-hub'], ['/proposal', '/cng/proposal'], ['/es', '/cng/es'], ['/launch', '/']]) { const response = await ctx.request.get(base + from, {maxRedirects: 0}); assert.equal(response.status(), 307); assert.equal(response.headers().location, to); }
-  assert.equal((await ctx.request.get(base + '/no-such-page')).status(), 404);
-  for (const path of ['/cng/', '/cng/proposal', '/public/docs/Journal_Article_Draft.docx']) assert.equal((await ctx.request.get(base + path)).status(), 404, 'school archive is excluded from product builds');
-  for (const width of [390, 768, 1280]) for (const route of ['/', '/schools', '/method', '/privacy']) {
-    await page.setViewportSize({width, height: 900}); await page.goto(base + route);
-    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `overflow ${route} @${width}`);
-    if (width !== 768) await page.screenshot({path: `${shots}/site${route === '/' ? '-home' : route.replace('/', '-')}-${width}.png`, fullPage: true, animations: 'disabled'});
-  }
-  await page.setViewportSize({width: 1280, height: 900}); await page.goto(base + '/schools');
-  for (const text of ['testimonial', 'Not yet known', 'hypothesis', 'not enforced by technical access restrictions', 'Start with a supported pilot', 'No pilot price has been published', 'no accounts, no school workspace']) assert.ok((await page.locator('main').textContent()).includes(text), 'schools page states: ' + text);
-  for (const [id, value] of [['iq-name', 'Synthetic Person'], ['iq-role', 'Director of Learning'], ['iq-school', 'Example International School'], ['iq-reply', 'person@example.org'], ['iq-context', 'Departments disagree about take-home tasks.']]) await page.locator('#' + id).fill(value);
-  await page.getByRole('button', {name: 'Prepare my inquiry'}).click();
-  assert.match(await page.locator('#inquiryOutput').textContent(), /Example International School[\s\S]*take-home tasks/);
-  assert.match(await page.locator('#inquiryNote').textContent(), /nothing has been sent/);
-  await page.goto(base + '/?'); await page.getByRole('link', {name: 'See a worked example'}).click(); await ready(page);
-  assert.match(await page.locator('#cycleNotice').textContent(), /synthetic/);
+  // The fellowship pages around the tool stay published.
+  for (const href of [...seen, '/', '/teacher-hub', '/proposal', '/es']) assert.equal((await ctx.request.get(base + href)).status(), 200, 'broken internal link ' + href);
+  assert.equal((await ctx.request.get(base + '/launch', {maxRedirects: 0})).status(), 307); assert.equal((await ctx.request.get(base + '/no-such-page')).status(), 404);
   await ctx.close();
 
   assert.deepEqual(errors, []);

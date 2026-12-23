@@ -12,6 +12,7 @@ const shots = process.env.VISTA_SHOTS || require('node:os').tmpdir();
   const external=[]; page.on('request', r=>{ if(!r.url().startsWith(base) && !r.url().startsWith('data:') && !r.url().startsWith('blob:')) external.push(r.url()); });
   // No analytics or external fonts are needed for the local functional checks.
   await page.route('**/_vercel/insights/**', r=>r.fulfill({status:200,body:''}));
+  await page.addInitScript(()=>localStorage.setItem('vista.v3.whole','1')); // every field of a stage on one page
   await page.goto(base+'/vista');
   await page.waitForFunction(()=>document.documentElement.dataset.vistaReady==='true');
   // No login barrier: the tool is usable immediately.
@@ -48,14 +49,14 @@ const shots = process.env.VISTA_SHOTS || require('node:os').tmpdir();
   assert.equal(await page.locator('.sail-row.on').count(),2);
   await page.locator('#sailJustify').fill('Students choose and justify the model before AI edits their explanation.');
   await page.locator('#lr1').fill('Check their explanation on a new data set.');
-  await page.locator('#view-initial .btn-sub').click(); // continue to the routine
+  await page.locator('#view-initial .pacer-next').click(); // continue to the routine
   assert.equal(await page.locator('#view-deepdive').isVisible(),true);
   assert.equal(await page.evaluate(() => document.getElementById('view-deepdive').contains(document.activeElement)), true, 'stage transition places keyboard focus in the new stage');
   assert.match(await page.locator('#generatedPrompt').textContent(), /Algebra 2/);
   // Earlier decisions are carried forward into the next stage.
   assert.match(await page.locator('#recap-deepdive').textContent(), /AI can fit a model/);
   for (const id of ['ddYou1','dd1','dd2','dd3']) await page.locator('#'+id).fill('Routine note '+id);
-  await page.locator('#view-deepdive .btn-sub').click();
+  await page.locator('#view-deepdive .pacer-next').click();
   assert.equal(await page.locator('#view-redesign').isVisible(),true);
   assert.match(await page.locator('#ahtrSailBlock').textContent(), /L3/);
   assert.match(await page.locator('#recap-redesign').textContent(), /Routine note dd1/);
@@ -64,7 +65,7 @@ const shots = process.env.VISTA_SHOTS || require('node:os').tmpdir();
   await page.locator('.sail-chip[data-rlevel="L4"]').press('Enter');
   await page.locator('#redesignEvidence').fill('Unseen data set, short explanation.');
   await page.locator('#redesignSupports').fill('Oral option; critique a teacher-written justification.');
-  await page.locator('#view-redesign .btn-sub').click();
+  await page.locator('#view-redesign .pacer-next').click();
   assert.equal(await page.locator('#view-implementation').isVisible(),true);
   assert.match(await page.locator('#recap-implementation').textContent(), /L1, L4/);
   await page.locator('.impl-ready[data-key="route"]').check();
@@ -72,11 +73,11 @@ const shots = process.env.VISTA_SHOTS || require('node:os').tmpdir();
   await page.locator('#implWhen').fill('Two Grade 10 sections.');
   await page.locator('#implEvidence').fill('Most explanations used the table.');
   await page.locator('#implAdjust').fill('Three extra minutes.');
-  await page.locator('#view-implementation .btn-sub').click();
+  await page.locator('#view-implementation .pacer-next').click();
   assert.equal(await page.locator('#view-final').isVisible(),true);
   assert.match(await page.locator('#recap-final').textContent(), /Most explanations used the table/);
   for (let i=1;i<=6;i++) await page.locator('#fq'+i).fill('Evidence '+i);
-  await page.locator('#view-final .btn-sub').click();
+  await page.locator('#view-final .pacer-next').click();
   assert.equal(await page.locator('#view-reflection').isVisible(),true);
   for (let i=7;i<=9;i++) await page.locator('#fq'+i).fill('Evidence '+i);
   await page.locator('#nextUncertain').fill('Whether it transfers.');

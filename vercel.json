@@ -5,21 +5,6 @@
       "source": "/launch",
       "destination": "/",
       "permanent": false
-    },
-    {
-      "source": "/teacher-hub",
-      "destination": "/cng/teacher-hub",
-      "permanent": false
-    },
-    {
-      "source": "/proposal",
-      "destination": "/cng/proposal",
-      "permanent": false
-    },
-    {
-      "source": "/es",
-      "destination": "/cng/es",
-      "permanent": false
     }
   ],
   "buildCommand": "npm run build",

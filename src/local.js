@@ -3,6 +3,7 @@
 import {createStore, StoreError, draftHasContent, INDEX_KEY} from './store.js';
 import {STAGE_ORDER, stageName, stageHasContent, buildReport, reportDocument, handoff} from './reports.js';
 import {exampleCycle} from './example.js';
+import {pace, moved, fresh, goTo, startPacing} from './pace.js';
 
 const F = window.VistaForm;
 const $ = id => document.getElementById(id);
@@ -13,14 +14,14 @@ const STAGE_TAB = {initial: 'navInitial', ahtr: 'navDeep', redesign: 'navRedesig
 
 const T = {
   en: {
-    untitled: 'Untitled cycle', none: 'No cycle yet', saved: 'Saved on this device', saving: 'Saving…', unsaved: 'Not saved yet', idle: 'Saves automatically in this browser',
+    short_saved: 'Saved', untitled: 'Untitled cycle', none: 'No cycle yet', saved: 'Saved on this device', saving: 'Saving…', unsaved: 'Not saved yet', idle: 'Saves automatically in this browser',
     failed: 'Not saved', blocked: 'This browser is not allowing VISTA to save (private window, blocked storage, or storage full). Your notes are still on this page. Download them now so nothing is lost.',
     download_now: 'Download my notes', conflict: 'This cycle was changed in another tab or window.', keep_mine: 'Keep this tab’s version', load_other: 'Load the other version',
     updated_elsewhere: 'Updated from another tab', deleted_elsewhere: 'This cycle was deleted in another tab. Your notes are still on this page; saving will store them as a new cycle.',
-    example_notice: 'You are viewing a worked example. Every response is synthetic, written to illustrate the process; it is not a record of a real class. You can edit it freely.', start_own: 'Start my own cycle',
+    example_notice: 'This is a made-up example, not a real class. Change anything you like.', start_own: 'Start my own cycle',
     recovered: 'A draft saved by an earlier version of VISTA was found in this browser and has been brought into your cycles.',
     resume: 'Resume', at: 'at',
-    cycles_title: 'My cycles', cycles_intro: 'Each cycle follows one assessment from first audit to reflection. Cycles are stored in this browser on this device only.',
+    cycles_title: 'My work', cycles_intro: 'Each cycle follows one assessment from first audit to reflection. Cycles are stored in this browser on this device only.',
     open: 'Open', current: 'Open now', rename: 'Rename', save_name: 'Save name', export: 'Export', del: 'Delete', confirm_del: 'Delete permanently', cancel: 'Cancel', example: 'Example',
     updated: 'Updated', no_cycles: 'No saved cycles yet. A cycle is created when you start writing.',
     new_label: 'Name of the assessment', new_ph: 'e.g. Grade 10 source evaluation', new_btn: 'Start a new cycle',
@@ -34,17 +35,17 @@ const T = {
     import_stage: 'This text belongs to', import_file: 'Choose a TXT, Markdown, searchable PDF, or DOCX file (25 MB or less)', import_text: 'Text to keep: review and edit', import_reviewed: 'I have reviewed this text and removed anything that identifies students.',
     import_accept: 'Save this text with the cycle', import_remove: 'Remove the saved text for this stage', import_need_review: 'Review the text, then tick the box.', import_need_text: 'Add some text first.', import_saved: 'Text saved with this cycle', import_removed: 'Saved text removed',
     import_ready: 'Text ready. Check that it is complete and remove any student names.', import_none: 'No text was found in this file.', import_long: 'This text is too long to store. Keep the parts that matter.', import_busy: 'Reading the file…',
-    next_started: 'New cycle started. Your previous cycle is in My cycles.'
+    next_started: 'New cycle started. Your previous cycle is in My work.'
   },
   es: {
-    untitled: 'Ciclo sin título', none: 'Aún no hay ciclo', saved: 'Guardado en este dispositivo', saving: 'Guardando…', unsaved: 'Sin guardar todavía', idle: 'Se guarda automáticamente en este navegador',
+    short_saved: 'Guardado', untitled: 'Ciclo sin título', none: 'Aún no hay ciclo', saved: 'Guardado en este dispositivo', saving: 'Guardando…', unsaved: 'Sin guardar todavía', idle: 'Se guarda automáticamente en este navegador',
     failed: 'No guardado', blocked: 'Este navegador no permite que VISTA guarde (ventana privada, almacenamiento bloqueado o lleno). Tus notas siguen en esta página. Descárgalas ahora para no perder nada.',
     download_now: 'Descargar mis notas', conflict: 'Este ciclo se modificó en otra pestaña o ventana.', keep_mine: 'Conservar la versión de esta pestaña', load_other: 'Cargar la otra versión',
     updated_elsewhere: 'Actualizado desde otra pestaña', deleted_elsewhere: 'Este ciclo se eliminó en otra pestaña. Tus notas siguen en esta página; al guardar se almacenarán como un ciclo nuevo.',
-    example_notice: 'Estás viendo un ejemplo resuelto. Todas las respuestas son ficticias, escritas para ilustrar el proceso; no es el registro de una clase real. Puedes editarlo libremente.', start_own: 'Comenzar mi propio ciclo',
+    example_notice: 'Este ejemplo es inventado, no es una clase real. Cambia lo que quieras.', start_own: 'Comenzar mi propio ciclo',
     recovered: 'Se encontró en este navegador un borrador guardado por una versión anterior de VISTA y se añadió a tus ciclos.',
     resume: 'Continuar', at: 'en',
-    cycles_title: 'Mis ciclos', cycles_intro: 'Cada ciclo sigue una evaluación desde la primera auditoría hasta la reflexión. Los ciclos se guardan solo en este navegador y en este dispositivo.',
+    cycles_title: 'Mi trabajo', cycles_intro: 'Cada ciclo sigue una evaluación desde la primera auditoría hasta la reflexión. Los ciclos se guardan solo en este navegador y en este dispositivo.',
     open: 'Abrir', current: 'Abierto ahora', rename: 'Renombrar', save_name: 'Guardar nombre', export: 'Exportar', del: 'Eliminar', confirm_del: 'Eliminar definitivamente', cancel: 'Cancelar', example: 'Ejemplo',
     updated: 'Actualizado', no_cycles: 'Aún no hay ciclos guardados. Un ciclo se crea cuando empiezas a escribir.',
     new_label: 'Nombre de la evaluación', new_ph: 'p. ej. Evaluación de fuentes, grado 10', new_btn: 'Comenzar un ciclo nuevo',
@@ -58,7 +59,7 @@ const T = {
     import_stage: 'Este texto corresponde a', import_file: 'Elige un archivo TXT, Markdown, PDF con texto o DOCX (25 MB o menos)', import_text: 'Texto que se conservará: revísalo y edítalo', import_reviewed: 'Revisé este texto y quité todo lo que identifique a estudiantes.',
     import_accept: 'Guardar este texto con el ciclo', import_remove: 'Quitar el texto guardado de esta etapa', import_need_review: 'Revisa el texto y marca la casilla.', import_need_text: 'Añade primero un texto.', import_saved: 'Texto guardado con este ciclo', import_removed: 'Texto guardado eliminado',
     import_ready: 'Texto listo. Comprueba que esté completo y quita los nombres de estudiantes.', import_none: 'No se encontró texto en este archivo.', import_long: 'Este texto es demasiado largo para guardarlo. Conserva las partes importantes.', import_busy: 'Leyendo el archivo…',
-    next_started: 'Nuevo ciclo iniciado. Tu ciclo anterior está en Mis ciclos.'
+    next_started: 'Nuevo ciclo iniciado. Tu ciclo anterior está en Mi trabajo.'
   }
 };
 const lang = () => (F.lang() === 'es' ? 'es' : 'en');
@@ -97,6 +98,7 @@ function setStatus(next) {
   const time = lastSaved ? ' · ' + lastSaved.toLocaleTimeString(lang(), {hour: '2-digit', minute: '2-digit'}) : '';
   node.textContent = {idle: tx('idle'), saved: tx('saved') + time, saving: tx('saving'), unsaved: tx('unsaved'), failed: tx('failed')}[next];
   node.dataset.state = next;
+  node.dataset.short = {idle: '', saved: tx('short_saved'), saving: tx('saving'), unsaved: '…', failed: tx('failed')}[next];
 }
 function notice(message, actions = [], kind = 'info') {
   const bar = $('cycleNotice'); if (!bar) return;
@@ -167,12 +169,13 @@ function openCycle(id, {skipSave = false} = {}) {
   if (!loaded) return false;
   current = {id, rev: loaded.meta.rev}; submissions = loaded.draft.submissions || {}; dirty = false; conflicted = false;
   lastSaved = loaded.meta.updatedAt ? new Date(loaded.meta.updatedAt) : null;
-  store.setActive(id);
+  store.setActive(id); fresh();
   F.load(loaded.draft);
   setStatus('saved'); showContextNotice(); refreshChrome();
   return true;
 }
 function blankCycle(meta = {}) {
+  fresh();
   if (dirty && !persist()) return false;
   current = null; submissions = {}; dirty = false; conflicted = false; lastSaved = null;
   if (storageOK) store.setActive(null);
@@ -216,6 +219,7 @@ function backup(ids) {
 
 // ── chrome: cycle label, stepper, resume ─────────────────────────────────────
 function refreshChrome() {
+  pace();
   const meta = current && store?.meta(current.id);
   const label = $('cycleLabel'); if (label) label.textContent = meta ? meta.title : '';
   const draft = window.VistaDraft || {};
@@ -234,7 +238,7 @@ function refreshChrome() {
 function viewChanged(view) {
   if (current && storageOK && VIEW_STAGE[view]) { try { storage.setItem(VIEW_KEY + current.id, view); } catch { /* not essential */ } }
   window.VistaDraft = snapshot();
-  refreshChrome();
+  refreshChrome(); moved();
 }
 function languageChanged(next) {
   if (storageOK) { try { storage.setItem(LANG_KEY, next); } catch { /* preference only */ } }
@@ -414,7 +418,7 @@ window.addEventListener('storage', e => {
   if (dirty) showConflict(); else { const view = F.view(); openCycle(current.id, {skipSave: true}); F.show(view); toast(tx('updated_elsewhere')); }
 });
 
-window.VistaLocal = {save: () => { dirty = true; if (persist()) toast(tx('saved')); }, changed, report, import: importText, openCycles, begin, resume, example, nextCycle, backup, viewChanged, languageChanged};
+window.VistaLocal = {save: () => { dirty = true; if (persist()) toast(tx('saved')); }, changed, report, import: importText, openCycles, begin, resume, example, nextCycle, backup, viewChanged, languageChanged, goTo};
 
 // ── start ────────────────────────────────────────────────────────────────────
 (function start() {
@@ -432,5 +436,6 @@ window.VistaLocal = {save: () => { dirty = true; if (persist()) toast(tx('saved'
   }
   if (params.has('example')) example();
   else if (VIEW_STAGE[params.get('view')]) F.show(params.get('view'));
+  startPacing();
   document.documentElement.dataset.vistaReady = 'true';
 })();

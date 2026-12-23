@@ -16,7 +16,7 @@ const fs = require('node:fs');
     };
     for (const width of [390, 768, 1280]) {
       await page.setViewportSize({width,height:900});
-      for (const route of ['/', '/schools', '/method', '/privacy']) {
+      for (const route of ['/privacy', '/vista-print']) {
         await page.goto(base + route); await scan(`${route} @${width}`);
       }
       await page.goto(base + '/vista?example');
@@ -24,10 +24,10 @@ const fs = require('node:fs');
       for (const view of ['launch','initial','deepdive','redesign','implementation','final','reflection']) {
         await page.evaluate(view => showView(view), view);
         await page.emulateMedia({reducedMotion:'reduce'});
-        await scan(`${view} @${width}`);
+        do { await scan(`${view} ${await page.evaluate(() => location.hash)} @${width}`); if (view === 'launch') break; await page.locator('.view.active .pacer-next').click(); } while (await page.evaluate(v => VistaForm.view() === v, view));
       }
     }
-    const output = process.env.VISTA_A11Y || '../../outputs/accessibility.json';
+    const output = process.env.VISTA_A11Y || require('node:path').join(require('node:os').tmpdir(), 'vista-accessibility.json');
     fs.writeFileSync(output, JSON.stringify(results,null,2));
     const failures = results.filter(r => r.violations.length);
     console.log(JSON.stringify(failures.map(r => ({name:r.name, rules:r.violations.map(v=>`${v.id}: ${v.nodes.length}`)})),null,2));

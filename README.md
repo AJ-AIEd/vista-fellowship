@@ -1,5 +1,7 @@
 # VISTA — Visibility Into Student Thinking and Agency
 
+**23 December 2026, this branch (`local-save`).** VISTA works without an account and saves in the teacher's browser. It shows one step at a time (`src/pace.js`, styled by `css/calm.css`). The fellowship pages (`/`, `/es`, `/teacher-hub`, `/proposal`) are served exactly as they are live. The product site pages, `/cng` copies and `legacy/cloud` from the earlier branch are left out; they remain in the Git history at 6733953. Where the text below disagrees, this paragraph is current. Tests: `npm test`, then `teacher`, `vista-flow`, `site` and `accessibility` in `tests/` against `npm run serve`.
+
 A self-guided professional-learning tool for auditing and redesigning assessment in AI-rich classrooms, with a public site for teachers and schools. Author: Andrew Cajina.
 
 - Production: https://v2-vista-fellowship.vercel.app (Vercel project `v2-vista-fellowship`). Do not deploy to the old `vista-fellowship` project.
@@ -10,12 +12,9 @@ A self-guided professional-learning tool for auditing and redesigning assessment
 | URL | File | Purpose |
 |---|---|---|
 | `/` | `index.html` | Public home |
-| `/schools` | `schools.html` | School offer, licence, evidence status, inquiry form |
-| `/method` | `method.html` | The methodology and its limits |
 | `/privacy` | `privacy.html` | What is stored and where |
 | `/vista` | `vista.html` | The tool: six stages, account-free |
 | `/vista-print` | `vista-print.html` | Blank printable protocol (audit, routine, final audit only) |
-| `/cng/…` | `cng/*.html` | CNG fellowship pages, kept as a record. Not part of the product. Old URLs redirect here. |
 
 ## The tool
 
@@ -49,11 +48,9 @@ Set `VISTA_URL` to run the browser tests against a deployment and `VISTA_SHOTS` 
 - `docs/ARCHITECTURE.md` — how the tool is put together and where the boundaries are
 - `docs/LICENSING-PHASES.md` — the current offer and how access control, organisations, and payment could be added later
 - `docs/RIGHTS-AND-OPEN-ISSUES.md` — ownership, citation, privacy, and unverified items
-- `docs/facilitator-guide.md` — draft guide for licensed schools (not published on the site)
 - `docs/OPUS-HANDOFF.md` — routine follow-up tasks
 - `docs/REVIEW.md` — independent-review report: test status, framework alignment, release blockers, decisions
 - `docs/research-quote-provenance.md` — sources of the two quotations in the tool
-- `legacy/cloud/` — the earlier Supabase account integration, not built or deployed
 
 ## Independent quality review
 
