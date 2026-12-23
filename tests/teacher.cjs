@@ -40,7 +40,7 @@ const all = {
     await p.goForward(); await p.goForward(); await p.reload(); await ready(p); assert.equal(await hash(p), '#initial/2'); assert.ok(await p.locator('.cl-card').first().isVisible()); assert.equal(await p.locator('#s1task').inputValue(), 'A task I teach every year.');
     await p.locator('#stageSelect').selectOption('redesign'); await p.getByRole('button', {name: /Go to the estimate/}).click(); assert.ok(await p.locator('.rc').first().isVisible()); assert.equal(await hash(p), '#initial/3');
     await p.locator('.view.active .pacer-whole').click(); assert.ok(await p.locator('#s1task').isVisible() && await p.locator('#lr1').isVisible()); await p.locator('.view.active .pacer-whole').click(); assert.equal(await p.locator('#lr1').isVisible(), false);
-    await p.locator('#langToggle').click(); assert.match(await p.locator('.view.active .pacer-next').innerText(), /Siguiente/); assert.equal(await p.locator('#s1task').inputValue(), 'A task I teach every year.'); console.log('back button, reload, whole page, Spanish'); await b.close();
+    await p.locator('#langToggle').click(); assert.match(await p.locator('.view.active .pacer-next').innerText(), /Siguiente/); assert.equal(await p.locator('#s1task').inputValue(), 'A task I teach every year.'); await p.locator('#stageSelect').selectOption('implementation'); assert.ok(await p.locator('.leave-box button').isVisible(), 'backup offered before teaching'); console.log('back button, reload, whole page, Spanish'); await b.close();
   },
   async oldDraftAndBlocked() {
     const b = await chromium.launch(opt); let c = await b.newContext(), p = await c.newPage();

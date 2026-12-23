@@ -1505,7 +1505,7 @@ const UI = {
     coll_label: "What evidence did you collect or observe?", coll_ph: "Two or three observations or work samples without names are enough. Describe what you saw or collected; interpretation comes in the Final Audit.",
     adj_label: "What did you change while teaching, and why?", adj_ph: "Anything you adjusted on the day: instructions, AI permissions, timing, supports.",
     prop_head: "Collect only what answers your question", prop_body: "Evidence is useful when it reduces a real uncertainty about student understanding. More records are not better evidence. If the task itself already shows the thinking, add nothing.",
-    leave_head: "Leaving for a while?", leave_body: "Your work stays in this browser on this device. If you may use another device, or if this browser clears its data, download a backup first. You can import it later from My work.", leave_btn: "Download a backup",
+    leave_head: "Leaving for a while?", leave_body: "Your work stays in this browser on this device. Safari, and any browser on an iPhone or iPad, can clear it after about a week without a visit. Download a backup before you go. You can bring it back in from My work.", leave_btn: "Download a backup",
     carry_head: "Carry it forward", carry_sub: "The purpose of a cycle is better judgment on the next task, not a finished document.",
     unc_label: "What remains uncertain after this cycle?", unc_ph: "What does your evidence not settle? What would you want to see before feeling confident?",
     tr_label: "Which assessment will you look at next, and what will you carry over?", tr_ph: "Name the next task. Which question, move, or kind of evidence from this cycle would you reuse, and which would you drop?",
@@ -1540,7 +1540,7 @@ const UI = {
     coll_label: "¿Qué evidencia recogiste u observaste?", coll_ph: "Bastan dos o tres observaciones o muestras de trabajo anónimas. Describe lo que viste o recogiste; la interpretación viene en la Auditoría Final.",
     adj_label: "¿Qué cambiaste mientras enseñabas y por qué?", adj_ph: "Lo que ajustaste ese día: instrucciones, permisos de IA, tiempos, apoyos.",
     prop_head: "Recoge solo lo que responda a tu pregunta", prop_body: "La evidencia es útil cuando reduce una incertidumbre real sobre la comprensión de los estudiantes. Más registros no son mejor evidencia. Si la tarea ya muestra el pensamiento, no añadas nada.",
-    leave_head: "¿Vas a dejarlo por un tiempo?", leave_body: "Tu trabajo permanece en este navegador y en este dispositivo. Si vas a usar otro dispositivo, o si este navegador borra sus datos, descarga antes una copia de seguridad. Podrás importarla después desde Mi trabajo.", leave_btn: "Descargar copia de seguridad",
+    leave_head: "¿Vas a dejarlo por un tiempo?", leave_body: "Tu trabajo permanece en este navegador y en este dispositivo. Safari, y cualquier navegador en un iPhone o iPad, puede borrarlo después de una semana sin visitas. Descarga una copia de seguridad antes de irte. Podrás importarla después desde Mi trabajo.", leave_btn: "Descargar copia de seguridad",
     carry_head: "Llévalo contigo", carry_sub: "El propósito de un ciclo es un mejor juicio en la siguiente tarea, no un documento terminado.",
     unc_label: "¿Qué sigue siendo incierto después de este ciclo?", unc_ph: "¿Qué no resuelve tu evidencia? ¿Qué querrías ver antes de sentir confianza?",
     tr_label: "¿Qué evaluación revisarás después y qué llevarás contigo?", tr_ph: "Nombra la siguiente tarea. ¿Qué pregunta, paso o tipo de evidencia de este ciclo reutilizarías y cuál dejarías?",
@@ -2672,7 +2672,7 @@ function rebuildImplementation() {
   const leave = document.createElement('div');
   leave.className = 'dd-section leave-box';
   leave.innerHTML = `<div class="leave-head">${u('leave_head')}</div><p>${u('leave_body')}</p><button type="button" class="btn-draft-sm" onclick="window.VistaLocal?.backup()">${u('leave_btn')}</button>`;
-  body.appendChild(leave);
+  body.insertBefore(leave, after); // before teaching: this is where the longest gap falls
 
   body.appendChild(stageNav('implementation', 'final', u('impl_done')));
   document.querySelectorAll('#implBody .dd-section').forEach(el => visObs.observe(el));
